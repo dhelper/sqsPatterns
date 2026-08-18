@@ -3,13 +3,14 @@ package common.sqs.config;
 import com.amazon.sqs.javamessaging.SQSConnectionFactory;
 import com.amazon.sqs.javamessaging.SQSSession;
 import common.sqs.helpers.SqsMessageListenerBase;
+import jakarta.jms.Connection;
+import jakarta.jms.MessageConsumer;
+import jakarta.jms.Queue;
+import jakarta.jms.Session;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jms.annotation.EnableJms;
-import org.springframework.jms.listener.DefaultMessageListenerContainer;
 
-@EnableJms
 @Import({
         SqsConnectionFactoryConfig.class,
         SqsClientConfig.class
@@ -29,16 +30,41 @@ public class SqsConfig {
         this.connectionFactory = sqsConnectionFactory;
     }
 
-    @Bean
-    public DefaultMessageListenerContainer jmsListenerContainer() {
-        DefaultMessageListenerContainer dmlc = new DefaultMessageListenerContainer();
-        dmlc.setMaxConcurrentConsumers(maxConcurrentConsumers);
-        dmlc.setSessionAcknowledgeMode(SQSSession.UNORDERED_ACKNOWLEDGE);
-        dmlc.setConnectionFactory(connectionFactory);
+    @Bean(initMethod = "start", destroyMethod = "stop")
+    public JmsListenerContainer jmsListenerContainer() throws Exception {
+        return new JmsListenerContainer(connectionFactory, listenerQueueName, messageListener, maxConcurrentConsumers);
+    }
 
-        dmlc.setDestinationName(listenerQueueName);
-        dmlc.setMessageListener(messageListener);
+    public static class JmsListenerContainer {
+        private final SQSConnectionFactory connectionFactory;
+        private final String queueName;
+        private final SqsMessageListenerBase messageListener;
+        private final int concurrency;
+        private Connection connection;
 
-        return dmlc;
+        public JmsListenerContainer(SQSConnectionFactory connectionFactory, String queueName,
+                                    SqsMessageListenerBase messageListener, int concurrency) {
+            this.connectionFactory = connectionFactory;
+            this.queueName = queueName;
+            this.messageListener = messageListener;
+            this.concurrency = concurrency;
+        }
+
+        public void start() throws Exception {
+            connection = connectionFactory.createConnection();
+            for (int i = 0; i < concurrency; i++) {
+                Session session = connection.createSession(false, SQSSession.UNORDERED_ACKNOWLEDGE);
+                Queue queue = session.createQueue(queueName);
+                MessageConsumer consumer = session.createConsumer(queue);
+                consumer.setMessageListener(messageListener);
+            }
+            connection.start();
+        }
+
+        public void stop() throws Exception {
+            if (connection != null) {
+                connection.close();
+            }
+        }
     }
 }

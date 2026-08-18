@@ -1,10 +1,10 @@
 package common.sqs.helpers.testClasses;
 
-import com.amazonaws.services.sqs.AmazonSQS;
 import common.sqs.helpers.SqsRequestResponseBase;
+import software.amazon.awssdk.services.sqs.SqsClient;
 
 public class SqsRequestResponseForTests extends SqsRequestResponseBase {
-    public SqsRequestResponseForTests(AmazonSQS sqsClient) {
+    public SqsRequestResponseForTests(SqsClient sqsClient) {
         super(sqsClient, "queueForTests");
     }
 }

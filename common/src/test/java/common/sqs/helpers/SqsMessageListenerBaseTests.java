@@ -2,8 +2,6 @@ package common.sqs.helpers;
 
 import com.amazon.sqs.javamessaging.acknowledge.Acknowledger;
 import com.amazon.sqs.javamessaging.message.SQSTextMessage;
-import com.amazonaws.services.sqs.model.Message;
-import com.amazonaws.services.sqs.model.MessageAttributeValue;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import common.sqs.contracts.AttributesNames;
@@ -15,8 +13,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import common.sqs.helpers.testClasses.MessageOfTypeA;
 import common.sqs.helpers.testClasses.MessageOfTypeB;
 import common.sqs.helpers.testClasses.SqsMessageListenerForTests;
+import software.amazon.awssdk.services.sqs.model.Message;
+import software.amazon.awssdk.services.sqs.model.MessageAttributeValue;
 
-import javax.jms.JMSException;
+import jakarta.jms.JMSException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,12 +44,13 @@ public class SqsMessageListenerBaseTests {
         var messageB = new MessageOfTypeB("some string");
         var messageString = objectMapper.writeValueAsString(messageB);
 
-        Message message = new Message()
-                .withBody(messageString)
-                .withMessageAttributes(Map.of(
-                        AttributesNames.MessageClass, new MessageAttributeValue().withDataType("String").withStringValue(MessageOfTypeB.class.getName())))
-                .withAttributes(Map.of("ApproximateReceiveCount", "1"))
-                .withMessageId("msg-1");
+        Message message = Message.builder()
+                .body(messageString)
+                .messageAttributes(Map.of(
+                        AttributesNames.MessageClass, MessageAttributeValue.builder().dataType("String").stringValue(MessageOfTypeB.class.getName()).build()))
+                .attributes(Map.of(software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT, "1"))
+                .messageId("msg-1")
+                .build();
 
         target.registerMessage(MessageOfTypeA.class, messageOfTypeA -> wasCalled.set(true));
         target.onMessage(new SQSTextMessage(fakeAcknowledger, "", message));
@@ -67,12 +68,13 @@ public class SqsMessageListenerBaseTests {
         var messageA = new MessageOfTypeA(1, 2);
         var messageString = objectMapper.writeValueAsString(messageA);
 
-        Message message = new Message()
-                .withBody(messageString)
-                .withMessageAttributes(Map.of(
-                        AttributesNames.MessageClass, new MessageAttributeValue().withDataType("String").withStringValue(MessageOfTypeA.class.getName())))
-                .withAttributes(Map.of("ApproximateReceiveCount", "1"))
-                .withMessageId("msg-1");
+        Message message = Message.builder()
+                .body(messageString)
+                .messageAttributes(Map.of(
+                        AttributesNames.MessageClass, MessageAttributeValue.builder().dataType("String").stringValue(MessageOfTypeA.class.getName()).build()))
+                .attributes(Map.of(software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT, "1"))
+                .messageId("msg-1")
+                .build();
 
         target.registerMessage(MessageOfTypeA.class, actual::set);
         target.onMessage(new SQSTextMessage(fakeAcknowledger, "", message));
@@ -85,11 +87,12 @@ public class SqsMessageListenerBaseTests {
 
     @Test
     void onMessage_gotEmptyMessage_returnWithoutAch() throws JMSException {
-        Message message = new Message()
-                .withMessageAttributes(Map.of(
-                        AttributesNames.MessageClass, new MessageAttributeValue().withDataType("String").withStringValue(MessageOfTypeB.class.getName())))
-                .withAttributes(Map.of("ApproximateReceiveCount", "1"))
-                .withMessageId("msg-1");
+        Message message = Message.builder()
+                .messageAttributes(Map.of(
+                        AttributesNames.MessageClass, MessageAttributeValue.builder().dataType("String").stringValue(MessageOfTypeB.class.getName()).build()))
+                .attributes(Map.of(software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT, "1"))
+                .messageId("msg-1")
+                .build();
 
         target.onMessage(new SQSTextMessage(fakeAcknowledger, "", message));
 
@@ -98,10 +101,11 @@ public class SqsMessageListenerBaseTests {
 
     @Test
     void onMessage_gotMessageWithoutMessageClass_returnWithoutAch() throws JMSException {
-        Message message = new Message()
-                .withBody("{\"text\":\"blah blah\"}")
-                .withAttributes(Map.of("ApproximateReceiveCount", "1"))
-                .withMessageId("msg-1");
+        Message message = Message.builder()
+                .body("{\"text\":\"blah blah\"}")
+                .attributes(Map.of(software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT, "1"))
+                .messageId("msg-1")
+                .build();
 
         target.onMessage(new SQSTextMessage(fakeAcknowledger, "", message));
 
@@ -110,13 +114,14 @@ public class SqsMessageListenerBaseTests {
 
     @Test
     void onMessage_gotTextMessageWithMessageType_returnAfterAch() throws JMSException {
-        Message message = new Message()
-                .withBody("{\"text\":\"blah blah\"}")
-                .withMessageAttributes(Map.of(
-                        AttributesNames.MessageClass, new MessageAttributeValue().withDataType("String").withStringValue(MessageOfTypeA.class.getName())))
-                .withAttributes(Map.of(
-                        "ApproximateReceiveCount", "1"))
-                .withMessageId("msg-1");
+        Message message = Message.builder()
+                .body("{\"text\":\"blah blah\"}")
+                .messageAttributes(Map.of(
+                        AttributesNames.MessageClass, MessageAttributeValue.builder().dataType("String").stringValue(MessageOfTypeA.class.getName()).build()))
+                .attributes(Map.of(
+                        software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT, "1"))
+                .messageId("msg-1")
+                .build();
 
         target.onMessage(new SQSTextMessage(fakeAcknowledger, "", message));
 

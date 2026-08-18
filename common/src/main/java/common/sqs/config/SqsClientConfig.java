@@ -1,11 +1,12 @@
 package common.sqs.config;
 
-import com.amazonaws.auth.DefaultAWSCredentialsProviderChain;
-import com.amazonaws.client.builder.AwsClientBuilder;
-import com.amazonaws.services.sqs.AmazonSQS;
-import com.amazonaws.services.sqs.AmazonSQSClientBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sqs.SqsClient;
+
+import java.net.URI;
 
 public class SqsClientConfig {
     @Value("${sqs.endpoint:http://localhost:9336}")
@@ -15,11 +16,12 @@ public class SqsClientConfig {
 
 
     @Bean(name = "standardSqsClient")
-    public AmazonSQS standardSqsClient() {
+    public SqsClient standardSqsClient() {
 
-        return AmazonSQSClientBuilder.standard()
-                .withCredentials(new DefaultAWSCredentialsProviderChain())
-                .withEndpointConfiguration(new AwsClientBuilder.EndpointConfiguration(sqsEndpoint, signingRegion))
+        return SqsClient.builder()
+                .credentialsProvider(DefaultCredentialsProvider.create())
+                .endpointOverride(URI.create(sqsEndpoint))
+                .region(Region.of(signingRegion))
                 .build();
     }
 }

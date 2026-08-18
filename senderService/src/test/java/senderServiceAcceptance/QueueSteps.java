@@ -1,27 +1,27 @@
 package senderServiceAcceptance;
 
-import com.amazonaws.services.sqs.AmazonSQS;
-import com.amazonaws.services.sqs.model.Message;
-import com.amazonaws.services.sqs.model.ReceiveMessageResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import messages.MyOtherMessage;
 import messages.MySimpleMessage;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.Message;
+import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
+import software.amazon.awssdk.services.sqs.model.ReceiveMessageResponse;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class QueueSteps {
-    private final AmazonSQS amazonSQS;
+    private final SqsClient sqsClient;
 
-    public QueueSteps(AmazonSQS amazonSQS) {
-        this.amazonSQS = amazonSQS;
+    public QueueSteps(SqsClient sqsClient) {
+        this.sqsClient = sqsClient;
     }
 
     @Then("a new message should be queued with title {string} and content {string}")
@@ -48,11 +48,13 @@ public class QueueSteps {
         List<String> result = new ArrayList<>();
         int iteration = 0;
         do {
-            ReceiveMessageResult receiveMessageResult = amazonSQS.receiveMessage(queueUrl);
+            ReceiveMessageResponse receiveMessageResult = sqsClient.receiveMessage(ReceiveMessageRequest.builder()
+                    .queueUrl(queueUrl)
+                    .build());
 
-            var messagesText = receiveMessageResult.getMessages()
+            var messagesText = receiveMessageResult.messages()
                     .stream()
-                    .map(Message::getBody).collect(toList());
+                    .map(Message::body).collect(toList());
 
             result.addAll(messagesText);
 

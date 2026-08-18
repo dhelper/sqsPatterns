@@ -1,16 +1,15 @@
 package common.sqs.helpers;
 
-import com.amazonaws.services.sqs.AmazonSQS;
-import com.amazonaws.util.StringUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import common.sqs.contracts.AttributesNames;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import software.amazon.awssdk.services.sqs.SqsClient;
 
-import javax.jms.Message;
-import javax.jms.MessageListener;
-import javax.jms.TextMessage;
+import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
+import jakarta.jms.TextMessage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -20,7 +19,7 @@ public abstract class SqsRequestResponseBase extends SqsMessageSender implements
     private final Map<String, Function<Object, Object>> typeToAction = new HashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public SqsRequestResponseBase(AmazonSQS sqsClient,
+    public SqsRequestResponseBase(SqsClient sqsClient,
                                   @Value("${sqs.response.queue.name}") String responseQueueName) {
         super(sqsClient, responseQueueName);
     }
@@ -34,13 +33,13 @@ public abstract class SqsRequestResponseBase extends SqsMessageSender implements
         try {
             var textMessage = (TextMessage) message;
 
-            if (StringUtils.isNullOrEmpty(textMessage.getText())) {
+            if (textMessage.getText() == null || textMessage.getText().isEmpty()) {
                 log.warn("Received empty message {}", message.getJMSMessageID());
                 return;
             }
 
             final String messageClass = message.getStringProperty(AttributesNames.MessageClass);
-            if (StringUtils.isNullOrEmpty(messageClass)) {
+            if (messageClass == null || messageClass.isEmpty()) {
                 log.warn("Received message without message class {}:\n{},", message.getJMSMessageID(), textMessage.getText());
                 return;
             }
