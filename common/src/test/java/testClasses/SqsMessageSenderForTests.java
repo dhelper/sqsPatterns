@@ -1,10 +1,10 @@
 package testClasses;
 
-import com.amazonaws.services.sqs.AmazonSQS;
 import common.sqs.helpers.SqsMessageSender;
+import software.amazon.awssdk.services.sqs.SqsClient;
 
 public class SqsMessageSenderForTests extends SqsMessageSender {
-    public SqsMessageSenderForTests(AmazonSQS sqsClient) {
+    public SqsMessageSenderForTests(SqsClient sqsClient) {
         super(sqsClient, "queueForTests");
     }
 }

@@ -23,7 +23,7 @@
 
     <properties>
         <java.version>11</java.version>
-        <Lombok.Version>1.18.12</Lombok.Version>
+        <Lombok.Version>1.18.34</Lombok.Version>
         <Junit.Version>5.5.2</Junit.Version>
         <SwaggerUI.Version>2.9.2</SwaggerUI.Version>
         <elasticmq.version>0.15.6</elasticmq.version>
@@ -31,7 +31,24 @@
         <exclude.tests>nothing-to-exclude</exclude.tests>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.29.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
+        <dependency>
+            <groupId>jakarta.jms</groupId>
+            <artifactId>jakarta.jms-api</artifactId>
+            <version>3.1.0</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>

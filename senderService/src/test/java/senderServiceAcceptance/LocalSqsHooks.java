@@ -1,19 +1,20 @@
 package senderServiceAcceptance;
 
-import com.amazonaws.services.sqs.AmazonSQS;
-import com.amazonaws.services.sqs.model.CreateQueueResult;
-import com.amazonaws.services.sqs.model.PurgeQueueRequest;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import lombok.extern.slf4j.Slf4j;
 import org.elasticmq.rest.sqs.SQSRestServer;
 import org.elasticmq.rest.sqs.SQSRestServerBuilder;
 import org.springframework.beans.factory.annotation.Value;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.CreateQueueRequest;
+import software.amazon.awssdk.services.sqs.model.CreateQueueResponse;
+import software.amazon.awssdk.services.sqs.model.PurgeQueueRequest;
 
 @Slf4j
 public class LocalSqsHooks {
     private final ScenarioContext context;
-    private final AmazonSQS sqsClient;
+    private final SqsClient sqsClient;
     private final String queueName;
     private final int sqsMockPort;
 
@@ -21,7 +22,7 @@ public class LocalSqsHooks {
     private SQSRestServer localSqsServer;
 
     public LocalSqsHooks(ScenarioContext context,
-                         AmazonSQS sqsClient,
+                         SqsClient sqsClient,
                          @Value("${sqs.sender.queue.name}") String queueName,
                          @Value("${sqs.mock.port}") int sqsMockPort
     ) {
@@ -45,8 +46,10 @@ public class LocalSqsHooks {
             localSqsServer = SQSRestServerBuilder.withPort(sqsMockPort).withInterface("localhost").start();
             localSqsServer.waitUntilStarted();
 
-            CreateQueueResult result = sqsClient.createQueue(queueName);
-            ScenarioContext.queueUrl = result.getQueueUrl();
+            CreateQueueResponse result = sqsClient.createQueue(CreateQueueRequest.builder()
+                    .queueName(queueName)
+                    .build());
+            ScenarioContext.queueUrl = result.queueUrl();
             log.info("{}:{}", queueName, ScenarioContext.queueUrl);
 
         }
@@ -57,6 +60,8 @@ public class LocalSqsHooks {
         log.info("Purging the following local queues :");
 
         log.info("{}", ScenarioContext.queueUrl);
-        sqsClient.purgeQueue(new PurgeQueueRequest(ScenarioContext.queueUrl));
+        sqsClient.purgeQueue(PurgeQueueRequest.builder()
+                .queueUrl(ScenarioContext.queueUrl)
+                .build());
     }
 }

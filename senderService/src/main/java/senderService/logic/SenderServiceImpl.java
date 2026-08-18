@@ -1,6 +1,6 @@
 package senderService.logic;
 
-import com.amazonaws.services.sqs.AmazonSQS;
+import software.amazon.awssdk.services.sqs.SqsClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import common.sqs.helpers.SqsMessageSender;
 import lombok.extern.slf4j.Slf4j;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class SenderServiceImpl extends SqsMessageSender implements SenderService {
-    public SenderServiceImpl(AmazonSQS sqsClient,
+    public SenderServiceImpl(SqsClient sqsClient,
                              @Value("${sqs.sender.queue.name}")String queueName) {
         super(sqsClient, queueName);
     }
